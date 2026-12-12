@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>JUNDI - FAR Sahara Ops</title>
+<meta name="claude:search" content="A browser build of JUNDI, a 3D desert war game: play a soldier or drive an M1A2 tank, clear a mud-brick ksar held by a fictional militia. Third-person shooter with rifles, grenades and anti-tank missiles, WASD and mouse controls.">
+
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="JUNDI">
+<meta name="theme-color" content="#15120d">
+<meta name="description" content="JUNDI, a fan-made 3D desert war game in the browser. Not affiliated with the Royal Moroccan Armed Forces; the militia is fictional.">
+</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33817728,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+if ((window.matchMedia && matchMedia("(pointer: coarse)").matches) || new URLSearchParams(location.search).has("touch")) { GODOT_CONFIG.args.push("--touch"); }
+GODOT_CONFIG.canvasResizePolicy = 0;
+(function(){
+  var cv = document.getElementById("canvas"), vis = null, queued = false;
+  function fit(){
+    queued = false;
+    var W = window.innerWidth, H = window.innerHeight, r = vis;
+    if (!r || r.w < 160 || r.h < 120) r = {x: 0, y: 0, w: W, h: H};
+    var pr = Math.min(window.devicePixelRatio || 1, 2);
+    var cw = Math.max(1, Math.round(r.w * pr)), ch = Math.max(1, Math.round(r.h * pr)), st = cv.style;
+    st.position = "fixed"; st.left = r.x + "px"; st.top = r.y + "px"; st.width = r.w + "px"; st.height = r.h + "px";
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  }
+  function later(){ if (!queued) { queued = true; requestAnimationFrame(fit); } }
+  var io = null, probe = null;
+  if ("IntersectionObserver" in window) {
+    probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;opacity:0;pointer-events:none;z-index:-1";
+    document.body.appendChild(probe);
+    var th = []; for (var i = 0; i <= 100; i++) th.push(i / 100);
+    io = new IntersectionObserver(function(es){
+      var e = es[es.length - 1], q = e.intersectionRect;
+      vis = e.isIntersecting ? {x: Math.round(q.left), y: Math.round(q.top), w: Math.round(q.width), h: Math.round(q.height)} : null;
+      later();
+    }, {threshold: th});
+    io.observe(probe);
+  }
+  // a resize or a turn of the phone: forget the old visible part and measure again
+  // (when the frame stays fully visible the observer reports no change by itself)
+  function resized(){
+    vis = null;
+    if (io) { io.unobserve(probe); io.observe(probe); }
+    later();
+  }
+  addEventListener("resize", resized);
+  addEventListener("orientationchange", function(){ setTimeout(resized, 250); });
+  fit();
+})();
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	<style>
+#jrot{display:none;position:fixed;inset:0;z-index:99;background:#15120d;color:#eadfc8;font:600 19px system-ui,sans-serif;
+flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:28px}
+#jrot .ph{width:44px;height:76px;border:4px solid #e3bd72;border-radius:9px;animation:jr 1.8s ease-in-out infinite}
+@keyframes jr{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#jrot small{font-weight:400;font-size:14px;opacity:.7;max-width:300px}
+#jrot button{margin-top:6px;padding:11px 20px;font:600 15px system-ui;border:1px solid #c9a35a;background:none;color:#e8c27a;border-radius:6px}
+</style>
+<div id="jrot"><div class="ph"></div><div>Turn your phone sideways to play</div>
+<small>If the screen does not turn, switch off rotation lock, or open this page in Safari or Chrome.</small>
+<button id="jrotok">Play upright anyway</button></div>
+<script>
+(function(){
+  var coarse = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+  var ov = document.getElementById("jrot"), skip = false;
+  function upd(){ ov.style.display = (coarse && !skip && innerHeight > innerWidth * 1.1) ? "flex" : "none"; }
+  document.getElementById("jrotok").onclick = function(){ skip = true; upd(); };
+  addEventListener("resize", upd); addEventListener("orientationchange", upd); upd();
+  function lock(){
+    var go = function(){ try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function(){}); } catch (e) {} };
+    try {
+      var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
+      if (f && !document.fullscreenElement) { var r = f.call(d); if (r && r.then) r.then(go, go); else go(); } else go();
+    } catch (e) { go(); }
+  }
+  if (coarse) document.addEventListener("touchend", lock, {once: true, passive: true});
+})();
+</script>
+<div id="jadd" style="display:none;position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:98;
+background:rgba(21,18,13,.92);color:#eadfc8;border:1px solid #c9a35a;border-radius:8px;padding:8px 14px;
+font:600 13px system-ui,sans-serif;max-width:92vw;text-align:center">Full screen on iPhone: tap <b>Share</b> &rsaquo; <b>Add to Home Screen</b>, then open JUNDI from your home screen. <span style="opacity:.6">(tap to close)</span></div>
+<script>
+(function(){
+  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var installed = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches);
+  var el = document.getElementById("jadd");
+  if (!ios || installed) return;
+  el.style.display = "block";
+  var hide = function(){ el.style.display = "none"; };
+  el.addEventListener("click", hide);
+  setTimeout(hide, 15000);
+})();
+</script>
+</body>
+</html>
+
